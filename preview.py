@@ -1,7 +1,10 @@
 import os
+import secrets
 from pathlib import Path
-from flask import Flask, render_template, request, redirect, url_for, abort
+from flask import Flask, render_template, request, redirect, url_for, abort, g
 
+from app import accounts
+from app.db import close_db, init_db
 from app.services import omdb_service as omdb
 
 env = Path(__file__).with_name(".env")
@@ -44,6 +47,28 @@ def catalog():
             pass
     return MOVIES
 
+def find_movie(movie_id):
+    movie = next((m for m in MOVIES if m["id"] == movie_id), None)
+    if movie is None and omdb.api_key():
+        try:
+            movie = omdb.get_title(movie_id)
+        except omdb.OMDbError:
+            abort(503, "ارتباط با OMDb برقرار نشد. کمی بعد دوباره امتحان کن.")
+    return movie
+
+def secret_key():
+    path = Path(app.instance_path) / "secret_key"
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(secrets.token_hex(32))
+    return path.read_text()
+
+app.config.update(SECRET_KEY=secret_key(), DATABASE=str(Path(app.instance_path) / "app.db"),
+                  SESSION_COOKIE_SAMESITE="Lax")
+app.teardown_appcontext(close_db)
+accounts.register(app, find_movie)
+init_db(app)
+
 @app.get("/")
 def home():
     return render_template("index.html", popular_movies=catalog()[:12], genres=GENRES[:4],
@@ -74,14 +99,7 @@ def search():
 
 @app.get("/movies/<movie_id>")
 def detail(movie_id):
-    movie = next((m for m in MOVIES if m["id"] == movie_id), None)
-    if movie is None and omdb.api_key():
-        try:
-            movie = omdb.get_title(movie_id)
-        except omdb.OMDbError:
-            abort(503, "ارتباط با OMDb برقرار نشد. کمی بعد دوباره امتحان کن.")
-    if movie is None:
-        abort(404)
+    movie = find_movie(movie_id) or abort(404)
     similar = [m for m in catalog() if m["id"] != movie_id and any(g in movie["genre"] for g in m["genre"].split(" · "))]
     return render_template("detail.html", movie=movie, similar=similar[:4])
 
@@ -94,6 +112,8 @@ def library(list_type):
     labels = {"favorites":"علاقه‌مندی‌ها","watchlist":"برای تماشای بعدی","watched":"تماشا‌شده‌ها"}
     if list_type not in labels:
         abort(404)
+    if not g.user:
+        return redirect(url_for("login"))
     return render_template("library.html", list_type=list_type, page_title=labels[list_type])
 
 @app.get("/dashboard/reports")

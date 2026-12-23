@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}
+<section class="page-intro"><div><h1>{{ page_title }}</h1></div></section>
+<form class="report-panel profile-settings" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <label>نام کاربری <input name="username" required autocomplete="username"></label>
+  <label>رمز عبور <input name="password" type="password" required autocomplete="{{ 'new-password' if signup else 'current-password' }}"></label>
+  <button class="primary-button">{{ page_title }}</button>
+  <p class="report-note"><a href="{{ url_for('login' if signup else 'signup') }}">{{ 'حساب داری؟ وارد شو' if signup else 'حساب نداری؟ ثبت‌نام کن' }}</a></p>
+</form>
+{% endblock %}

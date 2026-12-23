@@ -2,6 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
+  <meta name="csrf" content="{{ csrf_token() }}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="سینماگرام — داستان بعدی‌ات را پیدا کن.">
   <title>سینماگرام | {{ page_title|default('خانه') }}</title>
@@ -54,6 +55,7 @@
     <footer class="footer"><span>© 2025 سینماگرام</span><span>ساخته‌شده برای عاشقان داستان‌ها <b>✦</b></span></footer>
   </main>
 </div>
+<script type="application/json" id="user-data">{{ {"loggedIn": user is not none, "lists": user_lists}|tojson }}</script>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 {% block scripts %}{% endblock %}

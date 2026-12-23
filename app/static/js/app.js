@@ -1,34 +1,35 @@
 (() => {
-  const keys = { favorites: "cinemagram:favorites", watchlist: "cinemagram:watchlist", watched: "cinemagram:watched" };
+  const data = JSON.parse(document.getElementById("user-data").textContent);
+  let lists = data.lists;
   const $ = (s, root=document) => root.querySelector(s);
-  const read = key => { try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; } };
-  const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+  const read = name => lists[name] || [];
   let toastTimer;
   function notify(message) {
     const toast = $("#toast"); if (!toast) return;
     toast.textContent = message; toast.classList.add("visible");
     clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("visible"), 2200);
   }
-  function movieFromButton(button) {
-    return { id: button.dataset.id, title: button.dataset.title, poster: button.dataset.poster, year: button.dataset.year, genre: button.dataset.genre };
-  }
-  function toggleList(listName, movie) {
-    const key = keys[listName]; if (!key || !movie.id) return;
-    const items = read(key); const exists = items.some(item => item.id === movie.id);
-    write(key, exists ? items.filter(item => item.id !== movie.id) : [...items, movie]);
-    notify(exists ? "از فهرست حذف شد." : "به فهرست اضافه شد.");
+  async function toggleList(listName, id) {
+    if (!data.loggedIn) { location.href = "/account/login"; return; }
+    try {
+      const res = await fetch(`/api/lists/${listName}/${encodeURIComponent(id)}`, {
+        method: "POST", headers: { "X-CSRF-Token": $('meta[name="csrf"]').content } });
+      if (!res.ok) throw new Error(res.status);
+      lists = await res.json();
+    } catch { notify("ذخیره نشد؛ دوباره امتحان کن."); return; }
+    notify(read(listName).some(item => item.id === id) ? "به فهرست اضافه شد." : "از فهرست حذف شد.");
     renderLibrary(); renderReports(); renderHomeStats(); updateSaveButtons();
   }
   function updateSaveButtons() {
     document.querySelectorAll("[data-save]").forEach(button => {
-      const active = read(keys[button.dataset.save]).some(item => item.id === button.dataset.id);
+      const active = read(button.dataset.save).some(item => item.id === button.dataset.id);
       button.classList.toggle("saved", active);
       if (button.matches(".mini-action, .save-button")) button.textContent = active ? (button.dataset.save === "favorites" ? "♥" : "✓") : (button.dataset.save === "favorites" ? "♡" : "＋");
     });
   }
   function renderLibrary() {
     const grid = $("#library-grid"); if (!grid) return;
-    const listName = grid.dataset.listType; const items = read(keys[listName]);
+    const listName = grid.dataset.listType; const items = read(listName);
     const empty = $("#library-empty"); const count = $("#library-count");
     if (count) count.textContent = items.length.toLocaleString("fa-IR");
     if (empty) empty.hidden = items.length > 0;
@@ -38,25 +39,23 @@
         <div class="catalog-info"><div><h3>${escapeHtml(movie.title)}</h3><p>${escapeHtml(String(movie.year || ""))}</p><small>${escapeHtml(movie.genre || "")}</small></div>
         <button class="mini-action remove-item" data-remove="${listName}" data-id="${escapeHtml(movie.id)}" aria-label="حذف">×</button></div>
       </article>`).join("");
-    grid.querySelectorAll("[data-remove]").forEach(button => button.addEventListener("click", () => {
-      write(keys[button.dataset.remove], read(keys[button.dataset.remove]).filter(item => item.id !== button.dataset.id));
-      notify("عنوان از فهرست حذف شد."); renderLibrary(); renderReports();
-    }));
+    grid.querySelectorAll("[data-remove]").forEach(button =>
+      button.addEventListener("click", () => toggleList(button.dataset.remove, button.dataset.id)));
   }
-  const uniqueCount = () => new Set(Object.values(keys).flatMap(key => read(key).map(item => item.id))).size;
+  const uniqueCount = () => new Set(Object.keys(lists).flatMap(name => read(name).map(item => item.id))).size;
   function renderHomeStats() {
     if (!$("#home-total")) return;
     const total = uniqueCount();
     $("#home-total").textContent = total.toLocaleString("fa-IR");
     ["watched", "watchlist"].forEach(name => {
-      const n = read(keys[name]).length;
+      const n = read(name).length;
       $(`#home-${name}`).textContent = n.toLocaleString("fa-IR");
       $(`#home-${name}-bar`).style.width = (total ? Math.round(n / total * 100) : 0) + "%";
     });
   }
   function renderReports() {
     if (!$("#report-total")) return;
-    const fav = read(keys.favorites).length, queue = read(keys.watchlist).length, watched = read(keys.watched).length;
+    const fav = read("favorites").length, queue = read("watchlist").length, watched = read("watched").length;
     const total = uniqueCount();
     $("#report-total").textContent = total.toLocaleString("fa-IR");
     $("#report-favorites").textContent = fav.toLocaleString("fa-IR");
@@ -69,7 +68,7 @@
     $("#watched-bar").style.width = wp + "%"; $("#watchlist-bar").style.width = qp + "%";
   }
   function escapeHtml(value) { return String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
-  document.querySelectorAll("[data-save]").forEach(button => button.addEventListener("click", () => toggleList(button.dataset.save, movieFromButton(button))));
+  document.querySelectorAll("[data-save]").forEach(button => button.addEventListener("click", () => toggleList(button.dataset.save, button.dataset.id)));
   const menuButton = $("#mobile-menu-button"), drawer = $("#mobile-drawer");
   menuButton?.addEventListener("click", () => { drawer.hidden = !drawer.hidden; });
   document.addEventListener("click", event => { if (drawer && !drawer.hidden && !drawer.contains(event.target) && event.target !== menuButton) drawer.hidden = true; });
