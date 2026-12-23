@@ -1,0 +1,113 @@
+import os
+from pathlib import Path
+from flask import Flask, render_template, request, redirect, url_for, abort
+
+from app.services import omdb_service as omdb
+
+env = Path(__file__).with_name(".env")
+if env.exists():
+    for line in env.read_text(encoding="utf-8-sig").splitlines():
+        name, sep, value = line.partition("=")
+        if sep and not name.startswith("#"):
+            os.environ.setdefault(name.strip(), value.strip())
+
+app = Flask(__name__, template_folder="app/templates", static_folder="app/static")
+
+MOVIES = [
+    {"id":"dune-2","title":"Dune: Part Two","year":2024,"genre":"علمی‌تخیلی · ماجراجویی","rating":"8.5","poster":"https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg","tag":"انتخاب سردبیر","type":"فیلم","duration":"۱۶۶ دقیقه","director":"Denis Villeneuve","plot":"پل آتریدیس در مسیر سرنوشت خود با مردم فرمن همراه می‌شود و برای آینده آراکیس می‌جنگد."},
+    {"id":"poor-things","title":"Poor Things","year":2023,"genre":"درام · فانتزی","rating":"7.8","poster":"https://image.tmdb.org/t/p/w500/kCGlIMHnOm8JPXq3rxmYc6c5wM.jpg","tag":"خاص و متفاوت","type":"فیلم","duration":"۱۴۱ دقیقه","director":"Yorgos Lanthimos","plot":"داستانی خیال‌انگیز درباره زنی جوان که جهان را با نگاهی تازه کشف می‌کند."},
+    {"id":"the-batman","title":"The Batman","year":2022,"genre":"جنایی · هیجان‌انگیز","rating":"7.8","poster":"https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg","tag":"محبوب کاربران","type":"فیلم","duration":"۱۷۶ دقیقه","director":"Matt Reeves","plot":"بتمن در دومین سال فعالیت خود با معمایی تاریک در گاتهام روبه‌رو می‌شود."},
+    {"id":"past-lives","title":"Past Lives","year":2023,"genre":"عاشقانه · درام","rating":"7.8","poster":"https://image.tmdb.org/t/p/w500/k3waqVXSnvCZWfJYNtdamTgTtTA.jpg","tag":"پیشنهاد ویژه","type":"فیلم","duration":"۱۰۵ دقیقه","director":"Celine Song","plot":"دو دوست دوران کودکی پس از سال‌ها دوباره با پرسش‌هایی درباره زندگی و انتخاب روبه‌رو می‌شوند."},
+    {"id":"interstellar","title":"Interstellar","year":2014,"genre":"علمی‌تخیلی · درام","rating":"8.7","poster":"https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MlojT5h.jpg","tag":"کلاسیک مدرن","type":"فیلم","duration":"۱۶۹ دقیقه","director":"Christopher Nolan","plot":"گروهی از کاوشگران برای یافتن خانه‌ای تازه برای بشر سفری میان‌ستاره‌ای را آغاز می‌کنند."},
+    {"id":"the-bear","title":"The Bear","year":2022,"genre":"درام · کمدی","rating":"8.6","poster":"https://image.tmdb.org/t/p/w500/sHFlbKS3WLqMnp9t2gh ddi.jpg".replace(" ",""),"tag":"سریال منتخب","type":"سریال","duration":"۳ فصل","director":"Christopher Storer","plot":"سرآشپزی جوان برای اداره رستوران خانوادگی به شیکاگو بازمی‌گردد."},
+    {"id":"severance","title":"Severance","year":2022,"genre":"معمایی · علمی‌تخیلی","rating":"8.7","poster":"https://image.tmdb.org/t/p/w500/lFf6LLrQjYldcZItzOkGmMMigP7.jpg","tag":"رازآلود","type":"سریال","duration":"۲ فصل","director":"Dan Erickson","plot":"کارمندان شرکتی مرموز خاطرات کاری و زندگی شخصی خود را از هم جدا کرده‌اند."},
+    {"id":"whiplash","title":"Whiplash","year":2014,"genre":"درام · موسیقی","rating":"8.5","poster":"https://image.tmdb.org/t/p/w500/7fn624j5lj3xTme2SgiLCeadelh.jpg","tag":"پیشنهاد منتقدان","type":"فیلم","duration":"۱۰۷ دقیقه","director":"Damien Chazelle","plot":"یک نوازنده جوان در مسیر تبدیل‌شدن به بهترین، با مربی سخت‌گیر خود روبه‌رو می‌شود."}
+]
+GENRES = [
+    {"name":"علمی‌تخیلی","symbol":"✧","count":"۱۲۴ عنوان","slug":"sci-fi"},
+    {"name":"درام","symbol":"◈","count":"۲۱۸ عنوان","slug":"drama"},
+    {"name":"معمایی","symbol":"⌁","count":"۸۶ عنوان","slug":"mystery"},
+    {"name":"کمدی","symbol":"☻","count":"۱۵۶ عنوان","slug":"comedy"},
+    {"name":"ماجراجویی","symbol":"✦","count":"۹۲ عنوان","slug":"adventure"},
+    {"name":"عاشقانه","symbol":"♡","count":"۷۴ عنوان","slug":"romance"},
+]
+
+@app.context_processor
+def inject_globals():
+    return {"site_name":"سینماگرام"}
+
+def catalog():
+    if omdb.api_key():
+        try:
+            return omdb.get_catalog() or MOVIES
+        except omdb.OMDbError:
+            pass
+    return MOVIES
+
+@app.get("/")
+def home():
+    return render_template("index.html", popular_movies=catalog()[:12], genres=GENRES[:4],
+        today_label="نسخه آزمایشی · داده‌های نمایشی")
+
+@app.get("/movies/search")
+def search():
+    q = request.args.get("q","").strip()
+    genre = request.args.get("genre","").strip()
+    kind = request.args.get("type","").strip()
+    page = max(request.args.get("page", 1, type=int), 1)
+    results, error, online, pages = MOVIES if q else catalog(), None, False, 1
+    if not omdb.api_key():
+        error = "کلید OMDb تنظیم نشده (فایل .env را بررسی کن)."
+    if q and omdb.api_key():
+        try:
+            found, total = omdb.search_titles(q, kind, page)
+            results, online, pages = list(found), True, min((total + 9) // 10, 100)
+        except omdb.OMDbError as exc:
+            error = str(exc)
+    if q and not online:
+        results = [m for m in results if q.casefold() in (m["title"]+" "+m["genre"]).casefold()]
+    if genre:
+        results = [m for m in results if genre.casefold() in m["genre"].casefold()]
+    if kind:
+        results = [m for m in results if m["type"] == kind]
+    return render_template("search.html", movies=results, query=q, selected_genre=genre, selected_type=kind, genres=GENRES, online=online, error=error, page=page, pages=pages)
+
+@app.get("/movies/<movie_id>")
+def detail(movie_id):
+    movie = next((m for m in MOVIES if m["id"] == movie_id), None)
+    if movie is None and omdb.api_key():
+        try:
+            movie = omdb.get_title(movie_id)
+        except omdb.OMDbError:
+            abort(503, "ارتباط با OMDb برقرار نشد. کمی بعد دوباره امتحان کن.")
+    if movie is None:
+        abort(404)
+    similar = [m for m in catalog() if m["id"] != movie_id and any(g in movie["genre"] for g in m["genre"].split(" · "))]
+    return render_template("detail.html", movie=movie, similar=similar[:4])
+
+@app.get("/movies/recommendations")
+def recommendations():
+    return render_template("recommendations.html", movies=catalog())
+
+@app.get("/lists/<list_type>")
+def library(list_type):
+    labels = {"favorites":"علاقه‌مندی‌ها","watchlist":"برای تماشای بعدی","watched":"تماشا‌شده‌ها"}
+    if list_type not in labels:
+        abort(404)
+    return render_template("library.html", list_type=list_type, page_title=labels[list_type])
+
+@app.get("/dashboard/reports")
+def reports():
+    return render_template("reports.html")
+
+@app.get("/account/profile")
+def profile():
+    return render_template("profile.html")
+
+@app.errorhandler(404)
+def not_found(error):
+    return render_template("not_found.html"), 404
+
+if __name__ == "__main__":
+    print("\\nCinemagram preview: http://127.0.0.1:5000\\n")
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% set page_title = page_title %}{% block content %}
+<section class="page-intro"><div><span class="section-overline">YOUR PERSONAL COLLECTION</span><h1>{{ page_title }}</h1><p>مجموعه‌ای که با سلیقه خودت می‌سازی.</p></div><span class="intro-icon">{% if list_type=='favorites' %}♡{% elif list_type=='watchlist' %}◷{% else %}✓{% endif %}</span></section>
+<div class="library-summary"><div><strong id="library-count">۰</strong><span>عنوان در این فهرست</span></div><a href="{{ url_for('search') }}" class="primary-button">＋ پیدا کردن فیلم</a></div>
+<div class="catalog-grid" id="library-grid" data-list-type="{{ list_type }}"></div>
+<div class="no-results" id="library-empty"><span>▤</span><h3>هنوز عنوانی اینجا نیست</h3><p>از صفحه کشف فیلم‌ها، عنوان‌های موردعلاقه‌ات رو اضافه کن.</p><a href="{{ url_for('search') }}">رفتن به کشف فیلم و سریال</a></div>
+{% endblock %}

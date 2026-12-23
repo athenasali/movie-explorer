@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% set page_title = "خانه" %}
+{% block content %}
+<section class="welcome-row">
+  <div>
+    <h1>سلام، خوش اومدی <span class="wave">✦</span></h1>
+    <p class="welcome-copy">امشب چه داستانی قراره تو رو با خودش ببره؟</p>
+  </div>
+  <div class="date-chip">{{ today_label|default('امروز، یک روز عالی برای فیلم دیدنه') }}</div>
+</section>
+
+<section class="search-panel" aria-label="جست‌وجوی فیلم و سریال">
+  <div class="search-copy">
+    <h2>دنبال چی می‌گردی؟</h2>
+    <p>اسم فیلم، سریال یا ژانر موردعلاقه‌ات رو بنویس.</p>
+  </div>
+  <form class="search-form" id="movie-search-form" action="{{ url_for('search') }}" method="get" role="search">
+    <span class="search-symbol">⌕</span>
+    <input id="movie-search" type="search" name="q" placeholder="مثلاً Interstellar" aria-label="عنوان فیلم یا سریال" autocomplete="off">
+    <button type="submit">جست‌وجو</button>
+  </form>
+</section>
+
+<section class="section-block">
+  <div class="section-heading">
+    <div><h2>پیشنهادهای امروز</h2><p>چند انتخاب جذاب برای شروع یک تماشای خوب</p></div>
+    <a class="text-link" href="{{ url_for('recommendations') }}">همه پیشنهادها ←</a>
+  </div>
+  <div class="movie-grid">
+    {% for movie in popular_movies %}
+    <article class="movie-card" data-title="{{ movie.title|lower }}" data-genre="{{ movie.genre|lower }}" data-year="{{ movie.year }}">
+      <a class="poster-wrap" href="{{ url_for('detail', movie_id=movie.id) }}">
+        <img src="{{ movie.poster }}" alt="پوستر {{ movie.title }}" loading="lazy">
+        <span class="poster-shade"></span>
+        <span class="movie-tag">{{ movie.tag|default('پیشنهاد امروز') }}</span>
+        <span class="rating-pill">★ {{ movie.rating|default('—') }}</span>
+        <span class="poster-play">▶</span>
+      </a>
+      <div class="movie-info">
+        <div><h3>{{ movie.title }}</h3><p>{{ movie.year }} · {{ movie.genre }}</p></div>
+        <div class="movie-actions">
+          <button class="save-button" type="button" aria-label="علاقه‌مندی‌ها" title="علاقه‌مندی‌ها" data-save="favorites" data-id="{{ movie.id }}" data-title="{{ movie.title }}" data-poster="{{ movie.poster }}" data-year="{{ movie.year }}" data-genre="{{ movie.genre }}">♡</button>
+          <button class="save-button" type="button" aria-label="برای تماشای بعدی" title="برای تماشای بعدی" data-save="watchlist" data-id="{{ movie.id }}" data-title="{{ movie.title }}" data-poster="{{ movie.poster }}" data-year="{{ movie.year }}" data-genre="{{ movie.genre }}">＋</button>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="lower-grid">
+  <div class="genre-section">
+    <div class="section-heading">
+      <h2>با حال‌وهوات انتخاب کن</h2>
+      <a class="text-link" href="{{ url_for('search') }}">همه ژانرها ←</a>
+    </div>
+    <div class="genre-grid">
+      {% for genre in genres %}
+      <a class="genre-tile" href="{{ url_for('search', genre=genre.name) }}"><span class="genre-symbol">{{ genre.symbol }}</span><strong>{{ genre.name }}</strong><small>{{ genre.count }}</small><span class="genre-arrow">↗</span></a>
+      {% endfor %}
+    </div>
+  </div>
+  <aside class="stats-card">
+    <div class="stats-heading"><h2>کتابخانه تو</h2><span class="stats-icon">▤</span></div>
+    <div class="stats-total"><strong id="home-total">۰</strong><span>عنوان ذخیره‌شده</span></div>
+    <div class="stat-bars">
+      <div class="stat-row"><span>تماشا‌شده</span><div class="bar-track"><i id="home-watched-bar" style="width:0"></i></div><b id="home-watched">۰</b></div>
+      <div class="stat-row"><span>برای بعد</span><div class="bar-track"><i class="bar-purple" id="home-watchlist-bar" style="width:0"></i></div><b id="home-watchlist">۰</b></div>
+    </div>
+    <a class="stats-link" href="{{ url_for('reports') }}">مشاهده گزارش کامل ←</a>
+  </aside>
+</section>
+{% endblock %}
