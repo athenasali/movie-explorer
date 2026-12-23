@@ -1,9 +1,47 @@
 {% extends "base.html" %}{% set page_title = "کشف فیلم و سریال" %}{% block content %}
-<section class="page-intro"><div><span class="section-overline">EXPLORE THE UNIVERSE</span><h1>چی تماشا کنیم؟</h1><p>بین داستان‌ها بگرد، فیلتر کن و انتخاب بعدی‌ات رو پیدا کن.</p></div><span class="intro-icon">⌕</span></section>
-<form class="large-search" action="{{ url_for('search') }}" method="get"><span>⌕</span><input name="q" value="{{ query }}" placeholder="نام فیلم، سریال یا ژانر..." aria-label="جست‌وجو"><button>جست‌وجو</button></form>
-<form class="filter-toolbar" action="{{ url_for('search') }}" method="get"><input type="hidden" name="q" value="{{ query }}"><label>نوع محتوا <select name="type"><option value="">همه</option><option {{ 'selected' if selected_type=='فیلم' else '' }}>فیلم</option><option {{ 'selected' if selected_type=='سریال' else '' }}>سریال</option></select></label><label>ژانر <select name="genre"><option value="">همه ژانرها</option>{% for g in genres %}<option value="{{ g.name }}" {{ 'selected' if selected_genre==g.name else '' }}>{{ g.name }}</option>{% endfor %}</select></label><button class="outline-button">اعمال فیلتر</button><a class="muted-link" href="{{ url_for('search') }}">حذف فیلترها</a></form>
-<div class="results-heading"><div><h2>نتایج جست‌وجو</h2><p>{{ movies|length }} عنوان · {{ 'از OMDb' if online else 'ویترین سایت' }}{% if pages > 1 %} · صفحه {{ page }} از {{ pages }}{% endif %}</p></div><span class="results-chip">مرتب‌سازی: منتخب</span></div>
+<section class="page-intro"><div><h1>چی تماشا کنیم؟</h1><p>بگرد، فیلتر کن و انتخاب بعدی‌ات را پیدا کن.</p></div></section>
+<form action="{{ url_for('search') }}" method="get">
+  <div class="large-search"><input name="q" value="{{ query }}" placeholder="نام فیلم یا سریال..." aria-label="جست‌وجو"><button>جست‌وجو</button></div>
+  <div class="filter-toolbar">
+    <label>نوع
+      <select name="type"><option value="">همه</option>{% for t in ['فیلم', 'سریال'] %}<option {{ 'selected' if filters.type == t }}>{{ t }}</option>{% endfor %}</select>
+    </label>
+    <label>ژانر
+      <select name="genre"><option value="">همه ژانرها</option>{% for g in genres %}<option {{ 'selected' if filters.genre == g }}>{{ g }}</option>{% endfor %}</select>
+    </label>
+    <label>از سال <input type="number" name="year_from" min="1900" max="2030" value="{{ filters.year_from or '' }}"></label>
+    <label>تا سال <input type="number" name="year_to" min="1900" max="2030" value="{{ filters.year_to or '' }}"></label>
+    <label>حداقل امتیاز
+      <select name="rating"><option value="">فرقی ندارد</option>{% for r in [9, 8, 7, 6, 5] %}<option value="{{ r }}" {{ 'selected' if filters.rating == r }}>{{ r }} به بالا</option>{% endfor %}</select>
+    </label>
+    <label>مرتب‌سازی
+      <select name="sort"><option value="">پیش‌فرض</option>{% for key, label in sorts.items() %}<option value="{{ key }}" {{ 'selected' if filters.sort == key }}>{{ label }}</option>{% endfor %}</select>
+    </label>
+    <button class="outline-button">اعمال فیلتر</button>
+    <a class="muted-link" href="{{ url_for('search', q=query or none) }}">حذف فیلترها</a>
+  </div>
+</form>
+<div class="results-heading"><div><h2>نتایج</h2><p>{{ movies|length }} عنوان · {{ 'از OMDb' if online else 'ویترین سایت' }}{% if pages > 1 %} · صفحه {{ page }} از {{ pages }}{% endif %}</p></div></div>
 {% if error %}<p class="report-note" role="alert">{{ error }}</p>{% endif %}
-<div class="catalog-grid">{% for movie in movies %}<article class="catalog-card"><a class="catalog-poster" href="{{ url_for('detail',movie_id=movie.id) }}"><img src="{{ movie.poster }}" alt="پوستر {{ movie.title }}" loading="lazy"><span class="catalog-rating">★ {{ movie.rating }}</span></a><div class="catalog-info"><div><h3>{{ movie.title }}</h3><p>{{ movie.year }} · {{ movie.type }}</p><small>{{ movie.genre }}</small></div><div class="catalog-actions"><button class="mini-action" data-save="favorites" data-id="{{ movie.id }}" data-title="{{ movie.title }}" data-poster="{{ movie.poster }}" data-year="{{ movie.year }}" data-genre="{{ movie.genre }}">♡</button><button class="mini-action" data-save="watchlist" data-id="{{ movie.id }}" data-title="{{ movie.title }}" data-poster="{{ movie.poster }}" data-year="{{ movie.year }}" data-genre="{{ movie.genre }}">＋</button></div></div></article>{% else %}<div class="no-results"><span>⌕</span><h3>نتیجه‌ای پیدا نشد</h3><p>عنوان یا فیلتر دیگری رو امتحان کن.</p><a href="{{ url_for('search') }}">نمایش همه عنوان‌ها</a></div>{% endfor %}</div>
-{% if pages > 1 %}<nav class="filter-toolbar" aria-label="صفحه‌بندی">{% if page > 1 %}<a class="outline-button" href="{{ url_for('search', q=query, type=selected_type, genre=selected_genre, page=page-1) }}">صفحه قبل</a>{% endif %}{% if page < pages %}<a class="outline-button" href="{{ url_for('search', q=query, type=selected_type, genre=selected_genre, page=page+1) }}">صفحه بعد</a>{% endif %}</nav>{% endif %}
+{% if pages > 1 %}<p class="report-note">فیلتر و مرتب‌سازی روی نتایج همین صفحه اعمال می‌شود.</p>{% endif %}
+<div class="catalog-grid">
+  {% for movie in movies %}
+  <article class="catalog-card">
+    <a class="catalog-poster" href="{{ url_for('detail', movie_id=movie.id) }}"><img src="{{ movie.poster }}" alt="پوستر {{ movie.title }}" loading="lazy"><span class="catalog-rating">★ {{ movie.rating }}</span></a>
+    <div class="catalog-info">
+      <div><h3>{{ movie.title }}</h3><p>{{ movie.year }} · {{ movie.type }}</p><small>{{ movie.genre }}</small></div>
+      <div class="catalog-actions">
+        <button class="mini-action" data-save="favorites" data-id="{{ movie.id }}" aria-label="علاقه‌مندی‌ها">♡</button>
+        <button class="mini-action" data-save="watchlist" data-id="{{ movie.id }}" aria-label="برای تماشای بعدی">＋</button>
+      </div>
+    </div>
+  </article>
+  {% else %}
+  <div class="no-results"><h3>نتیجه‌ای پیدا نشد</h3><p>عنوان یا فیلتر دیگری را امتحان کن.</p><a href="{{ url_for('search') }}">نمایش همه عنوان‌ها</a></div>
+  {% endfor %}
+</div>
+{% if pages > 1 %}<nav class="filter-toolbar" aria-label="صفحه‌بندی">
+  {% if page > 1 %}<a class="outline-button" href="{{ url_for('search', q=query, page=page-1, **filters) }}">صفحه قبل</a>{% endif %}
+  {% if page < pages %}<a class="outline-button" href="{{ url_for('search', q=query, page=page+1, **filters) }}">صفحه بعد</a>{% endif %}
+</nav>{% endif %}
 {% endblock %}

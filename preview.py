@@ -6,6 +6,7 @@ from flask import Flask, render_template, request, redirect, url_for, abort, g
 from app import accounts
 from app.db import close_db, init_db
 from app.services import omdb_service as omdb
+from app.services.filters import SORTS, apply_filters, read_filters
 
 env = Path(__file__).with_name(".env")
 if env.exists():
@@ -37,7 +38,7 @@ GENRES = [
 
 @app.context_processor
 def inject_globals():
-    return {"site_name":"سینماگرام"}
+    return {"site_name":"MovieNight"}
 
 def catalog():
     if omdb.api_key():
@@ -71,31 +72,28 @@ init_db(app)
 
 @app.get("/")
 def home():
-    return render_template("index.html", popular_movies=catalog()[:12], genres=GENRES[:4],
+    return render_template("index.html", popular_movies=catalog()[:12], genres=GENRES,
         today_label="نسخه آزمایشی · داده‌های نمایشی")
 
 @app.get("/movies/search")
 def search():
     q = request.args.get("q","").strip()
-    genre = request.args.get("genre","").strip()
-    kind = request.args.get("type","").strip()
+    filters = read_filters(request.args)
     page = max(request.args.get("page", 1, type=int), 1)
     results, error, online, pages = MOVIES if q else catalog(), None, False, 1
     if not omdb.api_key():
         error = "کلید OMDb تنظیم نشده (فایل .env را بررسی کن)."
     if q and omdb.api_key():
         try:
-            found, total = omdb.search_titles(q, kind, page)
+            found, total = omdb.search_titles(q, filters["type"], page)
             results, online, pages = list(found), True, min((total + 9) // 10, 100)
         except omdb.OMDbError as exc:
             error = str(exc)
     if q and not online:
         results = [m for m in results if q.casefold() in (m["title"]+" "+m["genre"]).casefold()]
-    if genre:
-        results = [m for m in results if genre.casefold() in m["genre"].casefold()]
-    if kind:
-        results = [m for m in results if m["type"] == kind]
-    return render_template("search.html", movies=results, query=q, selected_genre=genre, selected_type=kind, genres=GENRES, online=online, error=error, page=page, pages=pages)
+    return render_template("search.html", movies=apply_filters(results, filters), query=q, filters=filters,
+                           genres=sorted(omdb.GENRES_FA.values()), sorts=SORTS,
+                           online=online, error=error, page=page, pages=pages)
 
 @app.get("/movies/<movie_id>")
 def detail(movie_id):
@@ -129,5 +127,5 @@ def not_found(error):
     return render_template("not_found.html"), 404
 
 if __name__ == "__main__":
-    print("\\nCinemagram preview: http://127.0.0.1:5000\\n")
+    print("\\nMovieNight preview: http://127.0.0.1:5000\\n")
     app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

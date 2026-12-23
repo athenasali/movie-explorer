@@ -1,4 +1,4 @@
-# Cinemagram / Movie & TV Series Explorer — نسخه ۳
+# MovieNight / Movie & TV Series Explorer — نسخه ۳
 
 ## اجرای پروژه
 از داخل پوشه‌ای که فایل `preview.py` در آن قرار دارد اجرا کن:

@@ -4,57 +4,43 @@
   <meta charset="utf-8">
   <meta name="csrf" content="{{ csrf_token() }}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="سینماگرام — داستان بعدی‌ات را پیدا کن.">
-  <title>سینماگرام | {{ page_title|default('خانه') }}</title>
+  <meta name="description" content="MovieNight — داستان بعدی‌ات را پیدا کن.">
+  <title>MovieNight | {{ page_title|default('خانه') }}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
 {% set nav = [
-  (url_for('home'), '⌂', 'خانه'),
-  (url_for('search'), '⌕', 'کشف فیلم و سریال'),
-  (url_for('library', list_type='favorites'), '♡', 'علاقه‌مندی‌ها'),
-  (url_for('library', list_type='watchlist'), '◷', 'برای تماشای بعدی'),
-  (url_for('library', list_type='watched'), '✓', 'تماشا‌شده‌ها'),
-  (url_for('recommendations'), '✦', 'پیشنهادها'),
-  (url_for('reports'), '▥', 'گزارش‌ها')
+  (url_for('home'), 'خانه'),
+  (url_for('search'), 'کشف فیلم و سریال'),
+  (url_for('library', list_type='favorites'), 'علاقه‌مندی‌ها'),
+  (url_for('library', list_type='watchlist'), 'برای تماشای بعدی'),
+  (url_for('library', list_type='watched'), 'تماشا‌شده‌ها'),
+  (url_for('recommendations'), 'پیشنهادها'),
+  (url_for('reports'), 'گزارش‌ها')
 ] %}
-<div class="app-shell">
-  <aside class="sidebar">
-    <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark">س</span><span>سینماگرام<span>.</span></span></a>
-    <div class="side-label">منوی اصلی</div>
-    <nav class="side-nav" aria-label="منوی اصلی">
-      {% for href, icon, label in nav %}
-      <a class="nav-link {{ 'active' if request.path == href.split('?')[0] else '' }}" href="{{ href }}"><span class="nav-icon">{{ icon }}</span> {{ label }}</a>
+<main class="main-content">
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('home') }}" dir="ltr">MovieNight</a>
+    <nav class="top-nav" aria-label="منوی اصلی">
+      {% for href, label in nav %}
+      <a class="nav-link {{ 'active' if request.path == href.split('?')[0] else '' }}" href="{{ href }}">{{ label }}</a>
       {% endfor %}
     </nav>
-    <div class="sidebar-bottom">
-      <a class="profile-link" href="{{ url_for('profile') }}"><span class="avatar">A</span><span class="profile-text"><strong>حساب کاربری</strong><small>مدیریت پروفایل</small></span><span class="profile-more">•••</span></a>
-    </div>
-  </aside>
+    <a class="account-link" href="{{ url_for('profile') }}">{{ user.username if user else 'ورود به حساب' }}</a>
+    <button class="mobile-menu-button" id="mobile-menu-button" type="button" aria-label="باز کردن منو">☰</button>
+  </header>
+  <div class="mobile-drawer" id="mobile-drawer" hidden>
+    {% for href, label in nav %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
+    <a href="{{ url_for('profile') }}">حساب کاربری</a>
+  </div>
 
-  <main class="main-content">
-    <header class="topbar">
-      <button class="mobile-menu-button" id="mobile-menu-button" type="button" aria-label="باز کردن منو">☰</button>
-      <a class="mobile-brand" href="{{ url_for('home') }}"><span class="brand-mark">س</span><strong>سینماگرام<span>.</span></strong></a>
-      <div class="breadcrumb"><a href="{{ url_for('home') }}">فضای من</a><b>/</b><strong>{{ page_title|default('خانه') }}</strong></div>
-      <div class="top-actions">
-        <a class="icon-button" href="{{ url_for('reports') }}" aria-label="گزارش‌ها">▥</a>
-        <a class="top-avatar" href="{{ url_for('profile') }}" aria-label="حساب کاربری">A</a>
-      </div>
-    </header>
-    <div class="mobile-drawer" id="mobile-drawer" hidden>
-      {% for href, icon, label in nav %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
-      <a href="{{ url_for('profile') }}">حساب کاربری</a>
-    </div>
+  {% block content %}{% endblock %}
 
-    {% block content %}{% endblock %}
-
-    <footer class="footer"><span>© 2025 سینماگرام</span><span>ساخته‌شده برای عاشقان داستان‌ها <b>✦</b></span></footer>
-  </main>
-</div>
+  <footer class="footer"><span>© 2026 <bdi>MovieNight</bdi></span><span>اطلاعات فیلم‌ها از OMDb</span></footer>
+</main>
 <script type="application/json" id="user-data">{{ {"loggedIn": user is not none, "lists": user_lists}|tojson }}</script>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
