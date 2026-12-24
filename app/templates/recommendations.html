@@ -1,6 +1,19 @@
 {% extends "base.html" %}{% set page_title = "پیشنهادها" %}{% block content %}
-<section class="page-intro"><div><span class="section-overline">HANDPICKED FOR YOUR NEXT NIGHT</span><h1>پیشنهادهایی برای تو</h1><p>چند انتخاب از ژانرها و حال‌وهوای متفاوت؛ آماده برای کشف.</p></div><span class="intro-icon">✦</span></section>
-<div class="feature-banner"><div><span>EDITOR'S MIX</span><h2>هر داستان، یک دنیای تازه</h2><p>از علمی‌تخیلی تا درام؛ انتخاب با توست.</p><a href="{{ url_for('search') }}">شروع جست‌وجو ←</a></div><div class="banner-orbit">✦</div></div>
-<div class="results-heading"><div><h2>انتخاب‌های پیشنهادی</h2><p>نسخه نمایشی · الگوریتم پیشنهاددهی بعداً به داده‌های واقعی متصل می‌شود.</p></div></div>
-<div class="catalog-grid">{% for movie in movies %}<article class="catalog-card"><a class="catalog-poster" href="{{ url_for('detail',movie_id=movie.id) }}"><img src="{{ movie.poster }}" alt="پوستر {{ movie.title }}" loading="lazy"><span class="catalog-rating">★ {{ movie.rating }}</span></a><div class="catalog-info"><div><h3>{{ movie.title }}</h3><p>{{ movie.year }} · {{ movie.type }}</p><small>{{ movie.genre }}</small></div><div class="catalog-actions"><button class="mini-action" data-save="favorites" data-id="{{ movie.id }}" data-title="{{ movie.title }}" data-poster="{{ movie.poster }}" data-year="{{ movie.year }}" data-genre="{{ movie.genre }}">♡</button><button class="mini-action" data-save="watchlist" data-id="{{ movie.id }}" data-title="{{ movie.title }}" data-poster="{{ movie.poster }}" data-year="{{ movie.year }}" data-genre="{{ movie.genre }}">＋</button></div></div></article>{% endfor %}</div>
+<section class="page-intro"><div><span class="section-overline">HANDPICKED FOR YOUR NEXT NIGHT</span><h1>پیشنهادهایی برای تو</h1>
+{% if personalized %}<p>بر اساس علاقه‌مندی‌ها، تماشا‌شده‌ها و امتیازهای شخصی تو؛ عنوان‌های تماشا‌نشده انتخاب شده‌اند.</p>
+{% elif user %}<p>هنوز داده‌ای برای شخصی‌سازی نداری؛ فعلاً پرامتیازترین عنوان‌ها را ببین و با ساخت فهرستت پیشنهادها را دقیق‌تر کن.</p>
+{% else %}<p>برای پیشنهاد شخصی وارد حساب شو؛ تا آن موقع پرامتیازترین عنوان‌ها نمایش داده می‌شود.</p>{% endif %}</div><span class="intro-icon">✦</span></section>
+{% if favorite_genres %}<div class="taste-chips"><span>سلیقه تو:</span>{% for genre in favorite_genres %}<b>{{ genre }}</b>{% endfor %}</div>{% endif %}
+<div class="results-heading"><div><h2>انتخاب‌های پیشنهادی</h2><p>{{ movies|length }} عنوان · {{ 'شخصی‌سازی‌شده' if personalized else 'پیشنهاد عمومی' }}</p></div>
+{% if not user %}<a class="text-link" href="{{ url_for('login') }}">ورود برای پیشنهاد شخصی ←</a>{% endif %}</div>
+<div class="catalog-grid">
+  {% for movie in movies %}
+  <article class="catalog-card">
+    <a class="catalog-poster" href="{{ url_for('detail',movie_id=movie.id) }}"><img src="{{ movie.poster }}" alt="پوستر {{ movie.title }}" loading="lazy"><span class="catalog-rating">★ {{ movie.rating }}</span></a>
+    <div class="catalog-info"><div><h3>{{ movie.title }}</h3><p>{{ movie.year }} · {{ movie.type }}</p><small>{{ movie.genre }}</small><small class="rec-reason">{{ movie.reason }}</small></div><div class="catalog-actions"><button class="mini-action" data-save="favorites" data-id="{{ movie.id }}" data-title="{{ movie.title }}" data-poster="{{ movie.poster }}" data-year="{{ movie.year }}" data-genre="{{ movie.genre }}" aria-label="علاقه‌مندی">♡</button><button class="mini-action" data-save="watchlist" data-id="{{ movie.id }}" data-title="{{ movie.title }}" data-poster="{{ movie.poster }}" data-year="{{ movie.year }}" data-genre="{{ movie.genre }}" aria-label="برای تماشای بعدی">＋</button></div></div>
+  </article>
+  {% else %}
+  <div class="no-results"><h3>پیشنهاد جدیدی پیدا نشد</h3><p>همه عنوان‌های کاتالوگ را تماشا کرده‌ای یا هنوز عنوانی موجود نیست.</p><a href="{{ url_for('search') }}">کشف عنوان‌های بیشتر</a></div>
+  {% endfor %}
+</div>
 {% endblock %}

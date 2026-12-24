@@ -1,5 +1,54 @@
 {% extends "base.html" %}{% set page_title = "گزارش‌ها" %}{% block content %}
+{% set counts = report.counts if report else {'total': 0, 'favorites': 0, 'watchlist': 0, 'watched': 0} %}
+{% set rating_stats = report.ratings if report else {'count': 0, 'average': none, 'highest': none, 'lowest': none, 'distribution': []} %}
 <section class="page-intro"><div><span class="section-overline">YOUR WATCHING INSIGHTS</span><h1>گزارش‌های تماشای تو</h1><p>نگاهی به مجموعه و عادت‌های تماشای خودت بنداز.</p></div><span class="intro-icon">▥</span></section>
-<div class="report-cards"><article class="report-card"><span>کل عنوان‌های ذخیره‌شده</span><strong id="report-total">۰</strong><small>در سه فهرست شخصی</small></article><article class="report-card"><span>علاقه‌مندی‌ها</span><strong id="report-favorites">۰</strong><small>عنوان‌های منتخب تو</small></article><article class="report-card"><span>برای تماشای بعدی</span><strong id="report-watchlist">۰</strong><small>در صف تماشا</small></article><article class="report-card"><span>تماشا‌شده‌ها</span><strong id="report-watched">۰</strong><small>عنوان‌هایی که دیدی</small></article></div>
-<section class="report-layout"><div class="report-panel"><span class="section-overline">COLLECTION OVERVIEW</span><h2>وضعیت کتابخانه</h2><div class="report-progress"><div><span>تماشا‌شده</span><b id="watched-percent">۰٪</b></div><div class="progress-track"><i id="watched-bar"></i></div></div><div class="report-progress"><div><span>برای تماشای بعدی</span><b id="watchlist-percent">۰٪</b></div><div class="progress-track"><i id="watchlist-bar"></i></div></div><p class="report-note">این آمار بر اساس فهرست‌های ذخیره‌شده در حساب تو محاسبه می‌شود.</p></div><div class="report-panel"><span class="section-overline">QUICK ACTIONS</span><h2>مدیریت مجموعه</h2><a class="report-link" href="{{ url_for('library',list_type='favorites') }}">مشاهده علاقه‌مندی‌ها <span>←</span></a><a class="report-link" href="{{ url_for('library',list_type='watchlist') }}">مشاهده فهرست تماشا <span>←</span></a><a class="report-link" href="{{ url_for('library',list_type='watched') }}">مشاهده تماشا‌شده‌ها <span>←</span></a></div></section>
+{% if not user %}<p class="report-note">برای ثبت گزارش شخصی <a class="text-link" href="{{ url_for('login') }}">وارد حساب شو</a>.</p>{% endif %}
+<div class="report-cards">
+  <article class="report-card"><span>کل عنوان‌های ذخیره‌شده</span><strong id="report-total">{{ counts.total }}</strong><small>در سه فهرست شخصی</small></article>
+  <article class="report-card"><span>علاقه‌مندی‌ها</span><strong id="report-favorites">{{ counts.favorites }}</strong><small>عنوان‌های منتخب تو</small></article>
+  <article class="report-card"><span>برای تماشای بعدی</span><strong id="report-watchlist">{{ counts.watchlist }}</strong><small>در صف تماشا</small></article>
+  <article class="report-card"><span>تماشا‌شده‌ها</span><strong id="report-watched">{{ counts.watched }}</strong><small>عنوان‌هایی که دیدی</small></article>
+</div>
+<section class="report-charts">
+  <div class="report-panel">
+    <h2>توزیع ژانرها</h2>
+    {% if report and report.genres %}
+    <div class="chart-wrap"><canvas id="genre-chart" aria-label="نمودار توزیع ژانرها" role="img"></canvas></div>
+    {% else %}<p class="report-note">هنوز عنوانی ذخیره نکرده‌ای؛ با افزودن فیلم به فهرست‌ها این نمودار پر می‌شود.</p>{% endif %}
+  </div>
+  <div class="report-panel">
+    <h2>وضعیت فهرست‌ها</h2>
+    {% if report and counts.total %}
+    <div class="chart-wrap"><canvas id="list-chart" aria-label="نمودار علاقه‌مندی‌ها، تماشای بعدی و تماشا‌شده‌ها" role="img"></canvas></div>
+    {% else %}<p class="report-note">فهرست‌های تو هنوز خالی‌اند.</p>{% endif %}
+  </div>
+</section>
+<section class="report-charts">
+  <div class="report-panel">
+    <h2>امتیازهای شخصی تو</h2>
+    <div class="rating-summary">
+      <div><strong id="report-average">{{ '%.1f'|format(rating_stats.average) if rating_stats.average is not none else '—' }}</strong><span>میانگین امتیاز</span></div>
+      <div><strong id="report-ratings-count">{{ rating_stats.count }}</strong><span>امتیاز ثبت‌شده</span></div>
+      <div><strong id="report-highest">{{ rating_stats.highest if rating_stats.highest is not none else '—' }}</strong><span>بیشترین امتیاز</span></div>
+    </div>
+    {% if rating_stats.count %}
+    <div class="chart-wrap"><canvas id="rating-chart" aria-label="نمودار پراکندگی امتیازهای شخصی" role="img"></canvas></div>
+    {% else %}<p class="report-note">هنوز به عنوانی امتیاز نداده‌ای؛ از صفحه جزئیات هر فیلم امتیاز ۱ تا ۱۰ ثبت کن.</p>{% endif %}
+  </div>
+  <div class="report-panel">
+    <span class="section-overline">COLLECTION OVERVIEW</span><h2>وضعیت کتابخانه</h2>
+    <div class="report-progress"><div><span>تماشا‌شده</span><b id="watched-percent">{{ report.watched_percent if report else 0 }}٪</b></div><div class="progress-track"><i id="watched-bar" style="width:{{ report.watched_percent if report else 0 }}%"></i></div></div>
+    <div class="report-progress"><div><span>برای تماشای بعدی</span><b id="watchlist-percent">{{ report.watchlist_percent if report else 0 }}٪</b></div><div class="progress-track"><i id="watchlist-bar" style="width:{{ report.watchlist_percent if report else 0 }}%"></i></div></div>
+    <p class="report-note">این آمار بر اساس فهرست‌ها و امتیازهای ذخیره‌شده در حساب تو محاسبه می‌شود.</p>
+    <a class="report-link" href="{{ url_for('library',list_type='favorites') }}">مشاهده علاقه‌مندی‌ها <span>←</span></a>
+    <a class="report-link" href="{{ url_for('library',list_type='watchlist') }}">مشاهده فهرست تماشا <span>←</span></a>
+    <a class="report-link" href="{{ url_for('library',list_type='watched') }}">مشاهده تماشا‌شده‌ها <span>←</span></a>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+{% if report %}
+<script type="application/json" id="report-data">{{ report|tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endif %}
 {% endblock %}

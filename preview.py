@@ -3,10 +3,12 @@ import secrets
 from pathlib import Path
 from flask import Flask, render_template, request, redirect, url_for, abort, g
 
-from app import accounts
-from app.db import close_db, init_db
+from app import accounts, ratings
+from app.db import close_db, get_db, init_db
 from app.services import omdb_service as omdb
 from app.services.filters import SORTS, apply_filters, read_filters
+from app.services.recommendations import recommend, top_genres
+from app.services.reports import build_report
 
 env = Path(__file__).with_name(".env")
 if env.exists():
@@ -68,12 +70,31 @@ app.config.update(SECRET_KEY=secret_key(), DATABASE=str(Path(app.instance_path) 
                   SESSION_COOKIE_SAMESITE="Lax")
 app.teardown_appcontext(close_db)
 accounts.register(app, find_movie)
+ratings.register(app, find_movie)
 init_db(app)
 
 @app.get("/")
 def home():
-    return render_template("index.html", popular_movies=catalog()[:12], genres=GENRES,
-        today_label="نسخه آزمایشی · داده‌های نمایشی")
+    items = catalog()
+    interactions = ratings.user_interactions(g.user["id"]) if g.user else []
+    personalized_movies = recommend(items, interactions, limit=4)
+    favorite_genres = top_genres(interactions)
+    return render_template("index.html", popular_movies=items[:12], genres=GENRES,
+        personalized_movies=personalized_movies, favorite_genres=favorite_genres,
+        personalized=bool(interactions), today_label="نسخه آزمایشی · داده‌های نمایشی")
+
+@app.get("/api/discover")
+def discover_suggestions():
+    query = request.args.get("q", "").strip()
+    if len(query) < 2:
+        return {"suggestions": []}
+    matches = [m for m in catalog()
+               if query.casefold() in str(m.get("title", "")).casefold()]
+    return {"suggestions": [
+        {"id": m["id"], "title": m["title"], "year": m.get("year", ""),
+         "type": m.get("type", "فیلم"), "poster": m.get("poster", "")}
+        for m in matches[:6]
+    ]}
 
 @app.get("/movies/search")
 def search():
@@ -99,11 +120,15 @@ def search():
 def detail(movie_id):
     movie = find_movie(movie_id) or abort(404)
     similar = [m for m in catalog() if m["id"] != movie_id and any(g in movie["genre"] for g in m["genre"].split(" · "))]
-    return render_template("detail.html", movie=movie, similar=similar[:4])
+    user_rating = ratings.get_rating(g.user["id"], movie_id) if g.user else None
+    return render_template("detail.html", movie=movie, similar=similar[:4], user_rating=user_rating)
 
 @app.get("/movies/recommendations")
 def recommendations():
-    return render_template("recommendations.html", movies=catalog())
+    interactions = ratings.user_interactions(g.user["id"]) if g.user else []
+    movies = recommend(catalog(), interactions)
+    return render_template("recommendations.html", movies=movies, personalized=bool(interactions),
+                           favorite_genres=top_genres(interactions))
 
 @app.get("/lists/<list_type>")
 def library(list_type):
@@ -116,7 +141,8 @@ def library(list_type):
 
 @app.get("/dashboard/reports")
 def reports():
-    return render_template("reports.html")
+    report = build_report(get_db(), g.user["id"]) if g.user else None
+    return render_template("reports.html", report=report)
 
 @app.get("/account/profile")
 def profile():

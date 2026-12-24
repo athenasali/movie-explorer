@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
+<a class="skip-link" href="#main-content">رفتن به محتوای اصلی</a>
 {% set nav = [
   (url_for('home'), 'خانه'),
   (url_for('search'), 'کشف فیلم و سریال'),
@@ -21,27 +22,27 @@
   (url_for('recommendations'), 'پیشنهادها'),
   (url_for('reports'), 'گزارش‌ها')
 ] %}
-<main class="main-content">
+<main class="main-content" id="main-content">
   <header class="topbar">
     <a class="brand" href="{{ url_for('home') }}" dir="ltr">MovieNight</a>
     <nav class="top-nav" aria-label="منوی اصلی">
       {% for href, label in nav %}
-      <a class="nav-link {{ 'active' if request.path == href.split('?')[0] else '' }}" href="{{ href }}">{{ label }}</a>
+      <a class="nav-link {{ 'active' if request.path == href.split('?')[0] else '' }}" href="{{ href }}" {% if request.path == href.split('?')[0] %}aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
-    <a class="account-link" href="{{ url_for('profile') }}">{{ user.username if user else 'ورود به حساب' }}</a>
-    <button class="mobile-menu-button" id="mobile-menu-button" type="button" aria-label="باز کردن منو">☰</button>
+    <a class="account-link" href="{{ url_for('profile') }}"><span class="account-dot" aria-hidden="true"></span>{{ user.username if user else 'ورود به حساب' }}</a>
+    <button class="mobile-menu-button" id="mobile-menu-button" type="button" aria-label="باز کردن منو" aria-controls="mobile-drawer" aria-expanded="false">☰</button>
   </header>
-  <div class="mobile-drawer" id="mobile-drawer" hidden>
-    {% for href, label in nav %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
-    <a href="{{ url_for('profile') }}">حساب کاربری</a>
-  </div>
+  <nav class="mobile-drawer" id="mobile-drawer" aria-label="منوی موبایل" hidden>
+    {% for href, label in nav %}<a href="{{ href }}" {% if request.path == href.split('?')[0] %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+    <a href="{{ url_for('profile') }}">حساب کاربری{% if user %} · {{ user.username }}{% endif %}</a>
+  </nav>
 
   {% block content %}{% endblock %}
 
-  <footer class="footer"><span>© 2026 <bdi>MovieNight</bdi></span><span>اطلاعات فیلم‌ها از OMDb</span></footer>
+  <footer class="footer"><span>© 2026 <bdi>MovieNight</bdi></span><span>اطلاعات فیلم‌ها از OMDb</span><a href="#main-content" class="back-to-top">بازگشت به بالا ↑</a></footer>
 </main>
-<script type="application/json" id="user-data">{{ {"loggedIn": user is not none, "lists": user_lists}|tojson }}</script>
+<script type="application/json" id="user-data">{{ {"loggedIn": user is not none, "lists": user_lists, "ratings": user_ratings}|tojson }}</script>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 {% block scripts %}{% endblock %}

@@ -6,7 +6,7 @@
   <div class="hero-search">
     <h1>امشب چی<br>ببینیم؟</h1>
     <form class="search-form" id="movie-search-form" action="{{ url_for('search') }}" method="get" role="search">
-      <input id="movie-search" type="search" name="q" placeholder="مثلاً Interstellar" aria-label="عنوان فیلم یا سریال" autocomplete="off">
+      <div class="search-autocomplete"><input id="movie-search" type="search" name="q" placeholder="مثلاً Interstellar" aria-label="عنوان فیلم یا سریال" aria-controls="home-search-suggestions" aria-autocomplete="list" autocomplete="off"><div class="search-suggestions" id="home-search-suggestions" role="listbox" hidden></div></div>
       <button type="submit">جست‌وجو</button>
     </form>
   </div>
@@ -19,6 +19,28 @@
   </div>
   {% endif %}
 </section>
+
+{% if user %}
+<section class="section-block personalized-section">
+  <div class="section-heading">
+    <div><span class="section-overline">YOUR TASTE, YOUR NIGHT</span><h2>انتخاب بعدی تو</h2>
+      <p class="section-subtitle">{% if personalized %}با توجه به فیلم‌هایی که ذخیره کردی و امتیازهایی که دادی.{% else %}چند فیلم را به علاقه‌مندی‌ها اضافه کن یا امتیاز بده تا پیشنهادها با سلیقه‌ات هماهنگ شوند.{% endif %}</p>
+    </div>
+    <a class="text-link" href="{{ url_for('recommendations') }}">همه پیشنهادهای شخصی ←</a>
+  </div>
+  {% if favorite_genres %}<div class="taste-chips home-taste"><span>ژانرهای نزدیک به سلیقه‌ات</span>{% for genre in favorite_genres %}<b>{{ genre }}</b>{% endfor %}</div>{% endif %}
+  <div class="movie-grid personalized-grid">
+    {% for movie in personalized_movies %}
+    <article class="movie-card recommendation-card">
+      <a class="poster-wrap" href="{{ url_for('detail', movie_id=movie.id) }}"><img src="{{ movie.poster }}" alt="پوستر {{ movie.title }}" loading="lazy"><span class="rating-pill">★ {{ movie.rating }}</span></a>
+      <div class="movie-info"><div><h3>{{ movie.title }}</h3><p>{{ movie.year }} · {{ movie.genre }}</p><small class="rec-reason">{{ movie.reason }}</small></div>
+        <div class="movie-actions"><button class="save-button" type="button" aria-label="افزودن {{ movie.title }} به علاقه‌مندی‌ها" title="علاقه‌مندی‌ها" data-save="favorites" data-id="{{ movie.id }}">♡</button><button class="save-button" type="button" aria-label="افزودن {{ movie.title }} به تماشای بعدی" title="تماشای بعدی" data-save="watchlist" data-id="{{ movie.id }}">＋</button></div>
+      </div>
+    </article>
+    {% else %}<p class="no-results">فعلاً پیشنهاد تازه‌ای نداریم. از بخش کشف فیلم شروع کن.</p>{% endfor %}
+  </div>
+</section>
+{% endif %}
 
 <section class="section-block">
   <div class="section-heading">

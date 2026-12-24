@@ -1,8 +1,10 @@
 {% extends "base.html" %}{% set page_title = "کشف فیلم و سریال" %}{% block content %}
 <section class="page-intro"><div><h1>چی تماشا کنیم؟</h1><p>بگرد، فیلتر کن و انتخاب بعدی‌ات را پیدا کن.</p></div></section>
-<form action="{{ url_for('search') }}" method="get">
-  <div class="large-search"><input name="q" value="{{ query }}" placeholder="نام فیلم یا سریال..." aria-label="جست‌وجو"><button>جست‌وجو</button></div>
-  <div class="filter-toolbar">
+<form action="{{ url_for('search') }}" method="get" id="catalog-search-form">
+  <div class="large-search search-autocomplete"><label class="sr-only" for="catalog-query">نام فیلم یا سریال</label><input id="catalog-query" name="q" type="search" value="{{ query }}" placeholder="نام فیلم یا سریال..." autocomplete="off" aria-controls="catalog-search-suggestions" aria-autocomplete="list"><div class="search-suggestions" id="catalog-search-suggestions" role="listbox" hidden></div><button type="submit">جست‌وجو <span aria-hidden="true">←</span></button></div>
+  <details class="filter-disclosure" {% if filters.type or filters.genre or filters.year_from or filters.year_to or filters.rating or filters.sort %}open{% endif %}>
+    <summary><span>فیلترهای پیشرفته</span><span class="filter-summary-hint">نوع، ژانر، سال و امتیاز</span><span class="summary-chevron" aria-hidden="true">⌄</span></summary>
+    <div class="filter-toolbar">
     <label>نوع
       <select name="type"><option value="">همه</option>{% for t in ['فیلم', 'سریال'] %}<option {{ 'selected' if filters.type == t }}>{{ t }}</option>{% endfor %}</select>
     </label>
@@ -18,10 +20,12 @@
       <select name="sort"><option value="">پیش‌فرض</option>{% for key, label in sorts.items() %}<option value="{{ key }}" {{ 'selected' if filters.sort == key }}>{{ label }}</option>{% endfor %}</select>
     </label>
     <button class="outline-button">اعمال فیلتر</button>
-    <a class="muted-link" href="{{ url_for('search', q=query or none) }}">حذف فیلترها</a>
-  </div>
+    <a class="muted-link clear-filters" href="{{ url_for('search', q=query or none) }}">پاک کردن فیلترها</a>
+    </div>
+  </details>
 </form>
-<div class="results-heading"><div><h2>نتایج</h2><p>{{ movies|length }} عنوان · {{ 'از OMDb' if online else 'ویترین سایت' }}{% if pages > 1 %} · صفحه {{ page }} از {{ pages }}{% endif %}</p></div></div>
+<div class="discovery-shortcuts" aria-label="جست‌وجوی سریع بر اساس ژانر"><span>شاید این‌ها:</span>{% for shortcut in ['درام','علمی‌تخیلی','معمایی','کمدی','عاشقانه'] %}<a href="{{ url_for('search', genre=shortcut) }}" class="discovery-chip">{{ shortcut }}</a>{% endfor %}</div>
+<div class="results-heading" aria-live="polite"><div><h2>نتایج</h2><p>{{ movies|length }} عنوان · {{ 'از OMDb' if online else 'ویترین سایت' }}{% if pages > 1 %} · صفحه {{ page }} از {{ pages }}{% endif %}</p></div></div>
 {% if error %}<p class="report-note" role="alert">{{ error }}</p>{% endif %}
 {% if pages > 1 %}<p class="report-note">فیلتر و مرتب‌سازی روی نتایج همین صفحه اعمال می‌شود.</p>{% endif %}
 <div class="catalog-grid">
