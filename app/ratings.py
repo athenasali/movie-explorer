@@ -37,7 +37,7 @@ def _read_score():
         raise ValueError
     try:
         score = int(raw)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValueError from None
     if isinstance(raw, float) and not raw.is_integer():
         raise ValueError
